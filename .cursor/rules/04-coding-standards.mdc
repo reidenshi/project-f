@@ -1,0 +1,69 @@
+---
+description: Стандарты кода — применяется к .tsx и .ts файлам
+globs: ["**/*.tsx", "**/*.ts"]
+alwaysApply: false
+---
+
+# 📐 CODING STANDARDS
+
+## TypeScript
+- Strict mode включён в tsconfig.json
+- НИКОГДА не использовать `any` — используй `unknown` и narrowing
+- Все пропсы — через именованные интерфейсы: `interface TaskCardProps { ... }`
+- Возвращаемые типы функций — всегда явные
+
+## React Native / Expo
+- Только функциональные компоненты
+- Named exports: `export function SOSScreen()` не `export default function()`
+- Хуки — только в корне компонента, не внутри условий
+- Кастомные хуки в `/src/hooks/use-[name].ts`
+
+## Стилизация (NativeWind)
+```tsx
+// ✅ Правильно
+<View className="flex-1 bg-neutral-950 px-4 pt-12">
+  <Text className="text-white text-2xl font-bold">Я застрял</Text>
+</View>
+
+// ❌ Неправильно
+<View style={{ flex: 1, backgroundColor: '#0a0a0a', padding: 16 }}>
+```
+
+## Обработка ошибок
+```typescript
+// ✅ Правильно
+try {
+  const result = await callClaude(prompt, input);
+  return result;
+} catch (error) {
+  console.error("[SOS] Claude call failed:", error);
+  return "Попробуй ещё раз через секунду."; // fallback для пользователя
+}
+
+// ❌ Неправильно
+const result = await callClaude(prompt, input); // без try/catch
+```
+
+## Supabase паттерн
+```typescript
+// ✅ Правильно — всегда проверяй error
+const { data, error } = await supabase.from("tasks").select("*");
+if (error) throw new Error(error.message);
+
+// ❌ Неправильно
+const { data } = await supabase.from("tasks").select("*"); // игнорируем error
+```
+
+## DO / DON'T
+
+### DO
+- Комментируй ПОЧЕМУ, не ЧТО
+- Один компонент — одна ответственность
+- Early return для ошибок и edge cases
+- Используй `const` везде, `let` только если переменная меняется
+
+### DON'T
+- Не создавай barrel exports (index.ts с re-export всего)
+- Не вкладывай больше 2 уровней условий
+- Не используй `useEffect` для получения данных — используй хуки Supabase
+- Не хардкодь строки — выноси в константы

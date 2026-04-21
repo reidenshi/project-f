@@ -1,0 +1,59 @@
+---
+description: Правила работы с AI — промпты, тон, ограничения
+globs: ["src/lib/prompts/**", "src/lib/openai.ts"]
+alwaysApply: false
+---
+
+# 🤖 AI BEHAVIOR RULES
+
+## Модели и клиенты
+- Основная модель: `claude-3-5-sonnet-20241022`
+- Голос → текст: OpenAI Whisper API (`whisper-1`)
+- Все API ключи ТОЛЬКО через переменные окружения (`.env`) — никогда хардкодить
+
+## Структура промптов
+Все системные промпты хранятся в `/src/lib/prompts/` как отдельные `.ts` файлы:
+```
+/src/lib/prompts/
+  sos-protocol.ts       — промпт для Anti-Freeze SOS
+  microstep.ts          — промпт для дробилки задач
+  brain-dump.ts         — промпт для обработки голосового дампа
+  guilt-free-reset.ts   — промпт для амнистии задач
+```
+
+## Тон и поведение Claude
+Claude в этом приложении:
+- Говорит коротко (максимум 2 предложения на ответ)
+- Никогда не мотивирует абстрактно («Ты можешь!», «Верь в себя!»)
+- Не стыдит и не оценивает
+- Всегда предлагает одно конкретное действие, а не список
+- Не задаёт больше одного вопроса за раз
+
+## Шаблон вызова Claude
+```typescript
+import Anthropic from "@anthropic-ai/sdk";
+
+const client = new Anthropic({
+  apiKey: process.env.EXPO_PUBLIC_ANTHROPIC_API_KEY,
+});
+
+export async function callClaude(systemPrompt: string, userMessage: string) {
+  try {
+    const message = await client.messages.create({
+      model: "claude-3-5-sonnet-20241022",
+      max_tokens: 150, // короткие ответы — принципиально
+      system: systemPrompt,
+      messages: [{ role: "user", content: userMessage }],
+    });
+    return message.content[0].type === "text" ? message.content[0].text : "";
+  } catch (error) {
+    console.error("Claude API error:", error);
+    throw error;
+  }
+}
+```
+
+## ЗАПРЕЩЕНО
+- Никогда не показывать raw API ответ пользователю
+- Не стримить ответы (streaming) в MVP — это усложняет код без нужды
+- Не хранить историю разговора в памяти — только то, что в Supabase

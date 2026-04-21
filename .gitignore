@@ -1,0 +1,10 @@
+# Secrets — never commit
+.env
+.env.local
+.env.*.local
+
+# Dependencies (repo root or packages)
+node_modules/
+
+# OS
+.DS_Store

@@ -1,0 +1,53 @@
+---
+description: Технологический стек проекта — применяется ко всем файлам
+alwaysApply: true
+---
+
+# ⚙️ TECH STACK
+
+## Мобильный фронтенд
+- **React Native 0.74+** с **Expo SDK 51+** (managed workflow)
+- **TypeScript** strict mode — никогда не использовать `any`
+- **NativeWind v4** (Tailwind для React Native) — вся стилизация только через него
+- **Expo Router v3** — файловый роутинг (как Next.js, но для мобилки)
+- **React Native Reanimated 3** — анимации (только если явно нужны)
+
+## Backend / база данных
+- **Supabase** — auth, PostgreSQL БД, realtime, storage
+- Supabase client: `@supabase/supabase-js`
+- Векторная база (pgvector) — для памяти поведенческих паттернов (Tier 2, не сейчас)
+
+## AI / голос
+- **OpenAI Whisper API** — распознавание голоса (brain dump)
+- **Anthropic Claude API (claude-3-5-sonnet)** — основная LLM логика
+- Все промпты хранить в `/src/lib/prompts/` как отдельные файлы
+
+## Платформы
+- iOS (App Store) + Android (Google Play) — основной таргет
+- Web (браузер) — будущее, через Expo Web, не делать сейчас
+
+## Структура проекта
+```
+/app                    — Expo Router: экраны и навигация
+  /(tabs)               — tab-навигация
+    index.tsx           — главный экран "Сегодня"
+    focus.tsx           — экран фокус-сессии
+    evening.tsx         — вечерний разбор
+  /sos.tsx              — SOS экран (антиступор)
+/src
+  /components           — переиспользуемые компоненты
+  /lib
+    /prompts            — промпты для Claude
+    /supabase.ts        — клиент Supabase
+    /openai.ts          — клиент OpenAI/Whisper
+  /hooks                — кастомные хуки
+  /types                — TypeScript типы
+/assets                 — картинки, иконки, шрифты
+```
+
+## Ключевые правила кода
+- Только функциональные компоненты, никаких классов
+- Named exports везде: `export function Screen()` а не `export default`
+- Все async операции — через try/catch с понятными error messages
+- Компоненты не длиннее 80 строк — выноси подкомпоненты
+- Стили — только NativeWind className, никаких StyleSheet.create

@@ -1,0 +1,62 @@
+---
+description: Схема базы данных Supabase
+globs: ["src/lib/supabase.ts", "src/types/**"]
+alwaysApply: false
+---
+
+# 🗄️ DATABASE SCHEMA (Supabase / PostgreSQL)
+
+## Таблицы
+
+### users (управляется Supabase Auth)
+Стандартная таблица auth.users — не трогаем.
+
+### tasks
+```sql
+create table tasks (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid references auth.users(id) on delete cascade,
+  title text not null,                    -- исходный текст задачи
+  status text default 'pending',          -- pending | done | dropped | delegated
+  created_at timestamptz default now(),
+  updated_at timestamptz default now(),
+  last_microstep text,                    -- последний предложенный микрошаг
+  stuck_count int default 0              -- сколько раз пользователь застрял
+);
+```
+
+### sos_sessions
+```sql
+create table sos_sessions (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid references auth.users(id) on delete cascade,
+  raw_input text,                         -- исходный текст/дамп пользователя
+  claude_response text,                   -- ответ Claude (одно действие)
+  completed boolean default false,        -- выполнил ли пользователь
+  created_at timestamptz default now()
+);
+```
+
+### brain_dumps
+```sql
+create table brain_dumps (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid references auth.users(id) on delete cascade,
+  raw_text text,                          -- исходная транскрипция Whisper
+  parsed_tasks jsonb,                     -- задачи, которые Claude распарсил
+  shown_tasks uuid[],                     -- id задач, показанных пользователю
+  created_at timestamptz default now()
+);
+```
+
+## Row Level Security (RLS)
+**Обязательно** включать RLS для всех таблиц:
+```sql
+alter table tasks enable row level security;
+create policy "Users see own tasks" on tasks
+  for all using (auth.uid() = user_id);
+```
+
+## TypeScript типы (генерировать через Supabase CLI)
+Хранить в `/src/types/database.ts`
+Не писать типы вручную — только через `supabase gen types typescript`
